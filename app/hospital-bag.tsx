@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, ActivityIndicator, LayoutAnimation, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { FistBumpIllustration } from '../components/illustrations'
@@ -10,15 +10,12 @@ import { PenIcon, type PenIconName } from '../components/PenIcon'
 import { Text } from '../components/Text'
 import { TextInput } from '../components/TextInput'
 import { confirmAction } from '../lib/alert'
-import { lastSeenBag, loadBag, newBagItem, removeBagItem, saveBagItem } from '../lib/bag'
+import { bagStore, newBagItem } from '../lib/bag'
 import { BAG_SECTIONS, isPacked, leftToPack, type BagItem, type BagSection, type SuggestedId } from '../lib/bagItems'
-import { currentRole, lastSeenRole } from '../lib/carePlan'
-import { lastSeenCravingPartner, loadCravingPartner } from '../lib/cravings'
 import { useLanguage } from '../lib/i18n/LanguageProvider'
 import { useDirectionalIcon } from '../lib/i18n/useDirectionalIcon'
 import { goBack } from '../lib/navigation'
-import { tryChange } from '../lib/saving'
-import { subscribeToTable } from '../lib/supabase'
+import { useChecklist, useSettling, useWho } from '../lib/useChecklist'
 import { colors, spacing, radius, fonts } from '../lib/theme'
 
 const LOOK: Record<BagSection, { icon: PenIconName; color: string }> = {
@@ -27,8 +24,6 @@ const LOOK: Record<BagSection, { icon: PenIconName; color: string }> = {
   partner: { icon: 'backpack', color: colors.cream },
   last: { icon: 'clock', color: colors.neutralChip },
 }
-/** How long a ticked item stays in place, so a slip of the finger is easy to take back. */
-const SETTLE_MS = 900
 
 export default function HospitalBagScreen() {
   const router = useRouter()
@@ -37,75 +32,29 @@ export default function HospitalBagScreen() {
   const { t: tCommon } = useTranslation('common')
   const { isRTL } = useLanguage()
   const { back } = useDirectionalIcon()
-  const [items, setItems] = useState<BagItem[] | null>(lastSeenBag)
-  const [isPartner, setIsPartner] = useState(() => lastSeenRole() === 'partner')
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
+  const { items, failed, retry, change } = useChecklist(bagStore)
+  const { settling, settle, glide } = useSettling()
+  const { isPartner, partnerName } = useWho()
   const [adding, setAdding] = useState(false)
   const [text, setText] = useState('')
   const [chosen, setChosen] = useState<BagSection | null>(leaving ? 'last' : null)
   const [editing, setEditing] = useState(false)
   const [showPacked, setShowPacked] = useState(false)
-  const [settling, setSettling] = useState<string[]>([])
-  const [partnerName, setPartnerName] = useState(() => lastSeenCravingPartner()?.name ?? '')
-  const still = useRef(false)
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
-  const saving = useRef(0)
-  const changes = useRef(0)
-
-  const load = useCallback(() => {
-    const before = changes.current
-    loadBag().then(loaded => {
-      setFailed(false)
-      // An answer from before a tap would undo that tap on screen.
-      if (!saving.current && before === changes.current) setItems(loaded)
-    }, () => setFailed(true))
-  }, [])
-
-  useFocusEffect(useCallback(() => {
-    load()
-    currentRole().then(role => {
-      setIsPartner(role === 'partner')
-      if (role !== 'partner') loadCravingPartner().then(p => setPartnerName(p.name))
-    })
-    return subscribeToTable('checklist_items', load)
-  }, [attempt]))
-
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(reduced => { still.current = reduced })
-    return () => timers.current.forEach(clearTimeout)
-  }, [])
 
   // Opens on the first bag with something left, and then stays where they are.
   useEffect(() => {
     if (items && !chosen) setChosen(BAG_SECTIONS.find(s => items.some(i => i.section === s && i.status === 'todo')) ?? 'mom')
   }, [items, chosen])
 
-  const glide = () => { if (!still.current) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut) }
-
-  /** Shows the change at once, and takes it back if the server refuses it. */
-  async function change(next: (now: BagItem[]) => BagItem[], undo: (now: BagItem[]) => BagItem[], save: Promise<void>) {
-    saving.current++
-    changes.current++
-    setItems(now => now && next(now))
-    const saved = await tryChange(save.then(() => true))
-    saving.current--
-    if (!saved) setItems(now => now && undo(now))
-    if (!saving.current) load()
-    return saved
-  }
-
   function setStatus(item: BagItem, status: BagItem['status']) {
     const put = (value: BagItem['status']) => (now: BagItem[]) => now.map(i => (i.id === item.id ? { ...i, status: value } : i))
-    change(put(status), put(item.status), saveBagItem({ ...item, status }))
+    change(put(status), put(item.status), bagStore.save({ ...item, status }))
   }
 
   function toggle(item: BagItem) {
     const pack = item.status !== 'packed'
-    if (pack) {
-      setSettling(now => [...now, item.id])
-      timers.current.push(setTimeout(() => { glide(); setSettling(now => now.filter(id => id !== item.id)) }, SETTLE_MS))
-    } else if (!settling.includes(item.id)) glide()
+    if (pack) settle(item.id)
+    else if (!settling.includes(item.id)) glide()
     setStatus(item, pack ? 'packed' : 'todo')
   }
 
@@ -121,13 +70,13 @@ export default function HospitalBagScreen() {
     const item = newBagItem(section, title)
     setText('')
     const without = (now: BagItem[]) => now.filter(i => i.id !== item.id)
-    change(now => [...now, item], without, saveBagItem(item)).then(saved => { if (!saved) setText(typed => typed || title) })
+    change(now => [...now, item], without, bagStore.save(item)).then(saved => { if (!saved) setText(typed => typed || title) })
   }
 
   function remove(item: BagItem) {
     if (item.title === null) return setStatus(item, 'hidden')
     confirmAction({ title: t('removeTitle'), message: item.title, yes: t('delete'), no: tCommon('cancel') }, () => {
-      change(now => now.filter(i => i.id !== item.id), now => [...now, item], removeBagItem(item.id))
+      change(now => now.filter(i => i.id !== item.id), now => [...now, item], bagStore.remove(item.id))
     })
   }
 
@@ -193,7 +142,7 @@ export default function HospitalBagScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!items && (failed
-          ? <LoadFailed title={t('loadFailed')} onRetry={() => { setFailed(false); setAttempt(n => n + 1) }} />
+          ? <LoadFailed title={t('loadFailed')} onRetry={retry} />
           : <ActivityIndicator color={colors.primary} style={styles.loading} />)}
 
         {items && chosen && (

@@ -1,7 +1,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { currentAlerts, isBagTime } from './alerts'
-import { lastSeenBag, loadBag } from './bag'
+import { bagStore, loadBag } from './bag'
 import { leftToPack } from './bagItems'
 import type { Entry } from './brainDump'
 import type { ReminderSettings } from './reminderPlan'
@@ -18,7 +18,7 @@ export function useAlerts(plan: ReturnType<typeof useCarePlan>, entries: Entry[]
   const bagTime = hasPregnancy && isBagTime(lmp, updates, today())
   const [bagLeft, setBagLeft] = useState<number | null>(null)
   useFocusEffect(useCallback(() => {
-    if (bagTime) loadBag().catch(() => lastSeenBag() ?? []).then(items => setBagLeft(leftToPack(items)))
+    if (bagTime) loadBag().catch(() => bagStore.lastSeen() ?? []).then(items => setBagLeft(leftToPack(items)))
   }, [bagTime]))
 
   const ready = hasPregnancy && hasItems && updates !== null && entries !== null && settings !== null && seen !== null && (!bagTime || bagLeft !== null)

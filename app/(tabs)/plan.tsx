@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { PenIcon } from '../../components/PenIcon'
 import { Text } from '../../components/Text'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
@@ -39,6 +40,7 @@ export default function PlanScreen() {
   const router = useRouter()
   const { t } = useTranslation('plan')
   const { t: tBag } = useTranslation('bag')
+  const { t: tBaby } = useTranslation('babyList')
   const { t: tAppointments } = useTranslation('appointments')
   const { forward } = useDirectionalIcon()
   const { items, lmp, isPartnerView, hasPregnancy, hasItems, updates } = useCarePlan()
@@ -191,7 +193,7 @@ export default function PlanScreen() {
         <PlanPath items={computed} isPartnerView={isPartnerView} />
 
         {!isPartnerView && (
-          <TouchableOpacity style={styles.addCustomCard} activeOpacity={0.7} onPress={() => router.push('/add-item')}>
+          <TouchableOpacity style={[styles.addCustomCard, styles.bagCard]} activeOpacity={0.7} onPress={() => router.push('/add-item')}>
             <View style={styles.addCustomIconChip}>
               <Ionicons name="add-circle-outline" size={22} color={colors.lavenderDeep} />
             </View>
@@ -202,6 +204,17 @@ export default function PlanScreen() {
             <Ionicons name={forward} size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         )}
+
+        <TouchableOpacity style={[styles.addCustomCard, styles.bagCard]} activeOpacity={0.7} onPress={() => router.push('/baby-list')} accessibilityRole="button">
+          <View style={styles.addCustomIconChip}>
+            <PenIcon name="onesie" size={24} color={colors.lavenderDeep} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.addCustomTitle}>{tBaby('title')}</Text>
+            <Text style={styles.addCustomSub}>{tBaby('cardSub')}</Text>
+          </View>
+          <Ionicons name={forward} size={18} color={colors.textSecondary} />
+        </TouchableOpacity>
 
         {isPartnerView && (
           <TouchableOpacity style={[styles.addCustomCard, styles.bagCard]} activeOpacity={0.7} onPress={() => router.push('/hospital-bag')} accessibilityRole="button">

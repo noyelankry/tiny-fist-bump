@@ -101,6 +101,17 @@ Four tabs: Today, Plan, Brain dump, Cravings. Profile opens from the header. Pre
 - From week 35 the notifications list says what's left, until everything but the last-minute things is packed. No notification is sent, and it's silent while updates are off.
 - During contractions, the timer links to the list with the last-minute things first. It never says when to leave.
 
+### Baby list
+
+- A shared shopping list that opens from Plan for both. Three groups: Must, Nice to have, For later. Inside, a card per category that folds and shows how much is sorted (the first starts open): sleep, baby's room, going out, clothes, diapers, feeding, care, play, a safe home.
+- Every suggestion has a starting quantity where it matters, its own drawing, a short reason, and on its own page what to look for and what's good to know. The app itself never suggests brands, prices or shops.
+- **Products**: under any item they write down the real products they're considering: price, where (a shop or a link that opens), when to buy, notes. With two or more, they're numbered by preference and either of them can move one up or down; it's one shared order. The lowest price is marked, and picking one is a separate step, also possible while writing it down.
+- **Budget**: what was picked adds up to bought and still to buy, by category, against a budget they can set. What isn't decided shows as a range and stays out of the total, and it says how many must-haves have no price yet. Gifts and loans cost nothing. Over budget, it says what the unbought nice-to-haves come to. It never tells them what to give up.
+- One currency for the whole list, guessed at first and changeable with the budget. Nothing is converted.
+- On an item, either of them says who's on it, or that it's ordered, borrowed, a gift or already there, adds a note, moves it to another group, or marks it "Not needed".
+- "Better to skip" names products the NHS or the American Academy of Pediatrics advises against. Safety texts follow them and the Standards Institution of Israel, read on 2 January 2027. They aren't checked by a professional yet.
+- No notification and no bell.
+
 ### Reminders (phones only)
 
 - Three kinds, each with its own switch and time:
@@ -190,7 +201,7 @@ English and Hebrew, switchable in Profile. Hebrew mirrors the layout, icons and 
 | Today | See the week, estimated size, fruit card and waiting cravings; follow live contractions while she shares them |
 | Plan and appointments | Read |
 | Birth plan | Read the summary |
-| Hospital bag | Everything she can: pack, add, remove |
+| Hospital bag, baby list | Everything she can |
 | Brain dump | Read only the notes she shares, with their photos if her backup is on |
 | Cravings | Read shared ones, and say they're on it |
 | Reminders | Their own, on their own phone |
@@ -203,7 +214,7 @@ Changing the partner's email removes their access to every pregnancy after a con
 
 | Data | Place |
 |---|---|
-| Profile, dates, care plan, notes, cravings and their history, birth preferences, the hospital bag, for the current and previous pregnancies | Supabase |
+| Profile, dates, care plan, notes, cravings and their history, birth preferences, the hospital bag, the baby list, for the current and previous pregnancies | Supabase |
 | Note photos | The phone, plus a private storage bucket if the backup is on |
 | Bump photos | The phone only |
 | Contraction history, the birth-day plan | The phone only; a copy of the current contractions is stored while live sharing is on |

@@ -1,4 +1,5 @@
 // Clears what this phone keeps of an account in memory, in the widget and for offline use. Deletes nothing on the server.
+import { babyStore, budgetStore, optionStore } from './babyList'
 import { clearBag } from './bag'
 import { forgetSeenAlerts } from './seenAlerts'
 import { clearBirthPrefsData } from './birthPrefs'
@@ -15,6 +16,9 @@ import { clearWidget } from './widget'
 
 export async function clearAccount(): Promise<void> {
   clearBag()
+  babyStore.clear()
+  optionStore.clear()
+  budgetStore.clear()
   clearCravingPartner()
   clearPrevious()
   forgetSeenAlerts()

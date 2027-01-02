@@ -17,6 +17,8 @@ const OWNER_COLUMN = {
   craving_events: null, // RLS shows these only to the notes' owner.
   birth_preferences: 'user_id',
   checklist_items: 'user_id',
+  baby_options: 'user_id',
+  baby_budgets: 'user_id',
   partner_contacts: 'user_id',
   mom_contacts: 'user_id',
   consent_logs: 'user_id',

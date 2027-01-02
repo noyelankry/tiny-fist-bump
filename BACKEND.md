@@ -473,4 +473,16 @@ An account can have any number of pregnancies. Migration `previous_pregnancies` 
 - It is the one table a partner can write to directly. A trigger sets `user_id` to the pregnancy's owner whoever makes the change, which the data download relies on.
 - Two people changing the same item: the last one wins. Different items never overwrite each other.
 - Deletions aren't sent live (see section 23), so the other phone notices one within 20 seconds.
-- `list` allows only `'bag'` for now. The baby shopping list needs its own value there, and probably more statuses.
+
+## 28. Baby list (migration `baby_list`, applied 2027-01-02)
+
+- **Apply the migration before installing an app that has this.** Installed apps aren't affected: they read only the `bag` list and its old columns.
+- Same table, access rules and deletion as section 27, with `list = 'baby'`. Each list allows only its own statuses. `owner` and `partner` mean who said "I'm on it".
+- `section` is the category, `priority` is set only when it was moved or is their own item, and `note` is free text.
+- The app sends only the fields that changed, so two people changing the same item in different ways keep both changes.
+- `baby_options` holds the products, tied to an item by `item_id`. A trigger deletes them with an item they added. `checklist_items.chosen` is the one picked, so there can't be two; it may point at a deleted product, which counts as no pick.
+- `baby_budgets` has one row per pregnancy. It's created with the first price, so both phones show the same currency.
+- `checklist_items.ranking` is the order of preference, in one field so a move is one save. Products missing from it come last, and ids of deleted ones are ignored.
+- All sums are in `lib/babyBudget.ts`, worked out on the phone.
+- Suggestions are in `lib/babyItems.ts`. Never reuse or rename an id.
+- `lib/checklist.ts` and `lib/useChecklist.ts` are shared with the hospital bag.
